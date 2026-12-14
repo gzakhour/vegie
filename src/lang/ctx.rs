@@ -15,6 +15,20 @@ pub struct Ctx {
   pub defs: BTreeMap<IdentId, (Vec<VarId>, Expr)>,
   pub theorem_stmts: BTreeMap<TheoremId, (Vec<VarId>, Expr, Expr)>,
   pub proven_theorem: BTreeSet<TheoremId>,
+  pub options: Options,
+}
+
+pub struct Options {
+  pub iterations: usize,
+  pub max_versions: usize,
+  pub expansions: usize,
+  pub ematch_limit: usize,
+}
+
+impl Options {
+  pub fn new() -> Options {
+    Options { iterations: 5, max_versions: 20, expansions: 4, ematch_limit: 15 }
+  }
 }
 
 impl Ctx {
@@ -31,6 +45,7 @@ impl Ctx {
       defs: BTreeMap::new(),
       theorem_stmts: BTreeMap::new(),
       proven_theorem: BTreeSet::new(),
+      options: Options::new(),
     }
   }
 }

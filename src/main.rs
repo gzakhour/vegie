@@ -52,14 +52,11 @@ fn main() {
           print!("Attempting {theorem_name}");
           use std::io::Write;
           std::io::stdout().flush().unwrap();
+          let iterations = parser.ctx.options.iterations;
           let mut prover = Prover::from(&mut parser.ctx, name);
-          prover.proof_iter();
-          prover.proof_iter();
-          prover.proof_iter();
-          prover.proof_iter();
-          prover.proof_iter();
-          // prover.proof_iter();
-          // prover.proof_iter();
+          for _ in 0 .. iterations {
+            prover.proof_iter();
+          }
           print!("\r");
 
           let (code, state) =

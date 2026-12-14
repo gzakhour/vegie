@@ -64,7 +64,9 @@ pub enum Command {
   Eval {
     expr: WithLoc<Expr>,
     typ: TypeId,
-  }
+  },
+
+  SetOption,
 }
 
 

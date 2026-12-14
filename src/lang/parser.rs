@@ -581,6 +581,30 @@ fn parse_cmd_theorem<'a>(tokens: &mut Peekable<Tokenizer<'a>>, ctx: &mut Ctx, is
   Ok(Command::Theorem { name, args, lhs: lhs.0.data, rhs: rhs.0.data, is_assumed: is_axiom })
 }//}}}
 
+fn parse_cmd_set_option<'a>(tokens: &mut Peekable<Tokenizer<'a>>, ctx: &mut Ctx) -> Result<Command, ParseError> {//{{{
+  let (name, name_token) = parse_name(tokens, "option name")?;
+  let value_token = tokens.next().unwrap();
+  let Some(value) = value_token.data.get_ident().and_then(|v| v.parse::<usize>().ok()) else {
+    return Err(ParseError {
+      token: value_token,
+      ctx: format!("option {name}"),
+      message: "Expected a non-negative integer".to_string(),
+    })
+  };
+  match name.as_str() {
+    "iterations" => ctx.options.iterations = value,
+    "max-versions" => ctx.options.max_versions = value,
+    "expansions" => ctx.options.expansions = value,
+    "ematch-limit" => ctx.options.ematch_limit = value,
+    _ => return Err(ParseError {
+      token: name_token,
+      ctx: "option name".to_string(),
+      message: format!("Unknown option {name}, expected `iterations`, `max-versions`, `expansions`, or `ematch-limit`"),
+    }),
+  }
+  Ok(Command::SetOption)
+}//}}}
+
 fn parse_cmd<'a>(tokens: &mut Peekable<Tokenizer<'a>>, ctx: &mut Ctx) -> Result<Command, ParseError> {//{{{
   let token = tokens.next().unwrap();
   if token.data != Token::OParen {
@@ -625,8 +649,9 @@ fn parse_cmd<'a>(tokens: &mut Peekable<Tokenizer<'a>>, ctx: &mut Ctx) -> Result<
       let (expr, typ) = parse_expr(tokens, ctx, None)?;
       Command::Eval { expr, typ }
     },
+    Token::SetOption => parse_cmd_set_option(tokens, ctx)?,
     _ => {
-      let message = format!("Unexpected {} while parsing command. Commands must be one of `datatype`, `type`, `def`, `theorem`, `axiom`, or `eval`", token.data);
+      let message = format!("Unexpected {} while parsing command. Commands must be one of `datatype`, `type`, `def`, `theorem`, `axiom`, `eval`, or `set-option`", token.data);
       return Err(ParseError { ctx: "command".to_string(), token, message })
     }
   };

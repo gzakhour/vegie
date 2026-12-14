@@ -36,7 +36,7 @@ impl Prover<'_> {
     let arg_eclasses = theorem_args.iter().map(|a|
       egraph.add_expr(&Expr::Var(*a), ROOT_VERSION)).collect::<Vec<_>>();
     let expansion_quota = vec![
-      lhs_expr.get_idents().union(&rhs_expr.get_idents()).map(|f| (*f, 4)).collect()
+      lhs_expr.get_idents().union(&rhs_expr.get_idents()).map(|f| (*f, ctx.options.expansions)).collect()
     ];
     let case_vars = vec![ theorem_args.iter().enumerate().filter(|(i,_)| *i < 2).map(|(_,v)| (*v, ctx.var_types[v])).rev().collect() ];
 
@@ -288,7 +288,7 @@ impl Prover<'_> {
   fn case_analysis(&mut self, v: Version) -> bool {//{{{
     // we only do case analysis on leaf nodes
     if !self.leaf_versions.contains(&v) { return false; }
-    if self.egraph.vuf.tree.len() >= 20 { return false; }
+    if self.egraph.vuf.tree.len() >= self.ctx.options.max_versions { return false; }
 
     'eclass_search: for eclass in self.egraph.all_eclasses(v).into_iter() {
 
@@ -351,7 +351,7 @@ impl Prover<'_> {
       //   self.ctx.theorems.as_str(&self.theorem),
       //   lhs.to_string(self.ctx));
 
-      let search_results = self.egraph.search_all(lhs, v, 15);
+      let search_results = self.egraph.search_all(lhs, v, self.ctx.options.ematch_limit);
       'search_result: for bindings in search_results {
 
         let enode = self.egraph.add_pattern(lhs, &bindings, v);

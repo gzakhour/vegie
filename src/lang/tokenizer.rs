@@ -1,5 +1,5 @@
 #[derive(Debug, Clone, Eq, PartialEq)]
-pub enum Token { OParen, CParen, Datatype, Type, Def, Theorem, Axiom, Eval, Case, Var(String), Ident(String), EOF, }
+pub enum Token { OParen, CParen, Datatype, Type, Def, Theorem, Axiom, Eval, Case, SetOption, Var(String), Ident(String), EOF, }
 
 impl Token {
   pub fn is_ident(&self) -> bool {
@@ -32,6 +32,7 @@ impl std::fmt::Display for Token {
       Axiom => write!(f, "`axiom`"),
       Eval => write!(f, "`eval`"),
       Case => write!(f, "`case`"),
+      SetOption => write!(f, "`set-option`"),
       Var(x) | Ident(x) => write!(f, "{x}"),
       EOF => write!(f, "<EOF>"),
     }
@@ -135,6 +136,8 @@ impl Iterator for Tokenizer<'_> {
           Token::Eval
         } else if value == "case" {
           Token::Case
+        } else if value == "set-option" {
+          Token::SetOption
         } else {
           Token::Ident(value)
         }
