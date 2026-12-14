@@ -183,13 +183,19 @@ impl VEGraph {
     } else {
       let v_children = self.vuf.tree.children[v].clone();
       if v_children.len() == 0 { panic!("There's no way to prove this"); }
-      Proof::Cases(
-        v_children.into_iter().map(|v| {
-          let hyp = self.version_hyp[v];
-          let (lhs_hyp, rhs_hyp) = self.hyp_eq[&hyp].clone();
-          (hyp, self.extract(lhs_hyp), self.extract(rhs_hyp), self.explain(src, dest, v))
-        }).collect()
-      )
+      let arms: Vec<_> = v_children.into_iter().map(|v| {
+        let hyp = self.version_hyp[v];
+        let (lhs_hyp, rhs_hyp) = self.hyp_eq[&hyp].clone();
+        (hyp, self.extract(lhs_hyp), self.extract(rhs_hyp), self.explain(src, dest, v))
+      }).collect();
+      let independent = arms.iter().enumerate()
+        .filter(|(_, (hyp, _, _, p))| !p.mentions_hyp(*hyp))
+        .min_by_key(|(_, (_, _, _, p))| p.size())
+        .map(|(i, _)| i);
+      match independent {
+        Some(i) => arms.into_iter().nth(i).unwrap().3,
+        None => Proof::Cases(arms),
+      }
     }
 
   }}}

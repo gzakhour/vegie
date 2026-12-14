@@ -5,6 +5,7 @@ use crate::lang::ast::{Constructor, Pattern, Expr};
 use crate::lang::ctx::{Ctx};
 use crate::lang::myegraph::{ROOT_VERSION, Version, VEGraph, ENodeId, ENode, ProofEdge};
 use crate::lang::order::{lex_decreasing};
+use crate::lang::termination::{reachable};
 use crate::lang::ematch::{SearchPattern};
 
 pub struct Prover<'a> {
@@ -35,8 +36,13 @@ impl Prover<'_> {
     let rhs = egraph.add_expr(&rhs_expr, ROOT_VERSION);
     let arg_eclasses = theorem_args.iter().map(|a|
       egraph.add_expr(&Expr::Var(*a), ROOT_VERSION)).collect::<Vec<_>>();
+    let theorem_funcs = lhs_expr.get_idents().union(&rhs_expr.get_idents()).copied().collect::<BTreeSet<_>>();
+    let expandable = theorem_funcs.iter()
+      .flat_map(|f| reachable(*f, &ctx.defs))
+      .chain(theorem_funcs.iter().copied())
+      .collect::<BTreeSet<_>>();
     let expansion_quota = vec![
-      lhs_expr.get_idents().union(&rhs_expr.get_idents()).map(|f| (*f, ctx.options.expansions)).collect()
+      expandable.into_iter().map(|f| (f, ctx.options.expansions)).collect()
     ];
     let case_vars = vec![ theorem_args.iter().enumerate().filter(|(i,_)| *i < 2).map(|(_,v)| (*v, ctx.var_types[v])).rev().collect() ];
 
@@ -158,7 +164,7 @@ impl Prover<'_> {
 impl Prover<'_> {
 
   fn expand_defs(&mut self, v: Version) {//{{{
-    if v != ROOT_VERSION { return; }
+    let descendants = self.egraph.vuf.tree.all_descendents(v);
     'func: for (f_id, (f_args, body)) in &self.ctx.defs {
       if !self.expansion_quota[v].contains_key(&f_id) { continue; }
       let mut new_terms: Vec<(IdentId, ENodeId, Expr)> = vec![];
@@ -169,15 +175,15 @@ impl Prover<'_> {
           let Some(quota) = self.expansion_quota[v].get_mut(f_id) else { continue };
           if *quota == 0 { continue; }
           *quota -= 1;
-          self.mark_expanded[v].insert(*eid);
+          for d in &descendants { self.mark_expanded[*d].insert(*eid); }
           let s = f_args.iter().zip(args).map(|(v,a)| (*v, self.egraph.extract(*a))).collect();
           // println!("Expanded {}", self.ctx.idents.as_str(f_id));
-          new_terms.push((*f_id, eclass, body.subst(&s)));
+          new_terms.push((*f_id, *eid, body.subst(&s)));
         }
       }
-      for (f_id, eclass, term) in new_terms {
+      for (f_id, eid, term) in new_terms {
         let rhs = self.egraph.add_expr(&term, v);
-        self.egraph.union(eclass, rhs, v, ProofEdge::Definition(f_id, true));
+        self.egraph.union(eid, rhs, v, ProofEdge::Definition(f_id, true));
       }
     }
   }//}}}

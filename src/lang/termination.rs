@@ -25,7 +25,7 @@ fn callees(e: &Expr, out: &mut BTreeSet<IdentId>) {//{{{
   }
 }//}}}
 
-fn reachable(f: IdentId, defs: &BTreeMap<IdentId, (Vec<VarId>, Expr)>) -> BTreeSet<IdentId> {//{{{
+pub fn reachable(f: IdentId, defs: &BTreeMap<IdentId, (Vec<VarId>, Expr)>) -> BTreeSet<IdentId> {//{{{
   let mut seen = BTreeSet::new();
   let mut stack = vec![ f ];
   while let Some(g) = stack.pop() {

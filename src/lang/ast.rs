@@ -188,6 +188,27 @@ pub enum Proof {
 }
 
 impl Proof {
+  pub fn mentions_hyp(&self, h: IdentId) -> bool {//{{{
+    use Proof::*;
+    match self {
+      Refl | Definition(_, _) | Rewrite(_, _, _) | CaseSimpl(_, _) => false,
+      Hyp(h1, _) => *h1 == h,
+      Congr(_, ps) | Seq(ps) => ps.iter().any(|p| p.mentions_hyp(h)),
+      CongrScrutinee(p) | Injective(_, _, _, p) | Absurd(_, _, p) => p.mentions_hyp(h),
+      Cases(arms) => arms.iter().any(|(_, _, _, p)| p.mentions_hyp(h)),
+    }
+  }//}}}
+
+  pub fn size(&self) -> usize {//{{{
+    use Proof::*;
+    1 + match self {
+      Refl | Definition(_, _) | Rewrite(_, _, _) | CaseSimpl(_, _) | Hyp(_, _) => 0,
+      Congr(_, ps) | Seq(ps) => ps.iter().map(|p| p.size()).sum(),
+      CongrScrutinee(p) | Injective(_, _, _, p) | Absurd(_, _, p) => p.size(),
+      Cases(arms) => arms.iter().map(|(_, _, _, p)| p.size()).sum(),
+    }
+  }//}}}
+
   pub fn to_string(&self, egraph: &VEGraph, ctx: &Ctx, lvl: usize) -> String {//{{{
     let indent = "  ".repeat(lvl);
     use Proof::*;
