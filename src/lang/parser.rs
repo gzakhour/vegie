@@ -5,6 +5,7 @@ use crate::lang::tokenizer::{Token, WithLoc, Tokenizer};
 use crate::lang::ast::{Id, TypeId, IdentId};
 use crate::lang::ast::{Constructor, Pattern, Expr, Command};
 use crate::lang::ctx::{Ctx, NameCtx, TypeInfo};
+use crate::lang::termination;
 
 
 #[derive(Debug)]
@@ -593,9 +594,21 @@ fn parse_cmd<'a>(tokens: &mut Peekable<Tokenizer<'a>>, ctx: &mut Ctx) -> Result<
   let ans = match token.data {
     Token::Type => parse_cmd_type(tokens, ctx, token)?,
     Token::Def => {
-      let def = parse_cmd_def(tokens, ctx, token)?;
+      let def = parse_cmd_def(tokens, ctx, token.clone())?;
       if let Command::Def { name, args, body } = &def {
         ctx.defs.entry(name.clone()).or_insert((args.clone(), body.data.clone()));
+        if let Err(err) = termination::check(*name, &ctx.defs) {
+          ctx.defs.remove(name);
+          let message = match err {
+            termination::TerminationError::ArityMismatch(f, g) =>
+              format!("mutually recursive functions {} and {} must take the same number of arguments",
+                ctx.idents.as_str(&f), ctx.idents.as_str(&g)),
+            termination::TerminationError::NotDecreasing(f, g) =>
+              format!("the call from {} to {} does not structurally decrease its arguments lexicographically",
+                ctx.idents.as_str(&f), ctx.idents.as_str(&g)),
+          };
+          return Err(ParseError { token, ctx: "termination check".to_string(), message });
+        }
       }
       def
     },

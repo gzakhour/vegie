@@ -3,7 +3,8 @@ use std::collections::{BTreeSet, BTreeMap};
 use crate::lang::ast::{TheoremId, TypeId, VarId, IdentId};
 use crate::lang::ast::{Constructor, Pattern, Expr};
 use crate::lang::ctx::{Ctx};
-use crate::lang::myegraph::{ROOT_VERSION, Version, VEGraph, ENodeId, ENode, StructuralOrd, ProofEdge};
+use crate::lang::myegraph::{ROOT_VERSION, Version, VEGraph, ENodeId, ENode, ProofEdge};
+use crate::lang::order::{lex_decreasing};
 use crate::lang::ematch::{SearchPattern};
 
 pub struct Prover<'a> {
@@ -359,18 +360,10 @@ impl Prover<'_> {
         if *lemma_id == self.theorem {
           if bindings.len() != self.arg_eclasses.len() { continue; }
           // if bindings.values().collect::<BTreeSet<_>>() == self.arg_eclasses.iter().collect::<BTreeSet<_>>() { continue 'search_result }
-          let mut all_eq = true;
           // TODO: comparing against arg_eclasses is not the right way!
-          for i in 0 .. self.arg_eclasses.len() {
-            let e = self.arg_eclasses[i];
-            let bi = bindings[&(i as u8)];
-            match self.egraph.structurally_less(&self.ctx.type_info, e, bi, v) {
-              StructuralOrd::LE => { all_eq = false; break; }
-              StructuralOrd::UNKNOWN => { continue 'search_result; }
-              StructuralOrd::EQ => {}
-            }
-          }
-          if all_eq { continue 'search_result; }
+          let ords = self.arg_eclasses.iter().enumerate().map(|(i, e)|
+            self.egraph.structurally_less(&self.ctx.type_info, *e, bindings[&(i as u8)], v));
+          if !lex_decreasing(ords) { continue 'search_result; }
         }
 
         let id = self.egraph.add_pattern(rhs, &bindings, v);

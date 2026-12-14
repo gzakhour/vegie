@@ -4,6 +4,7 @@ use crate::lang::ast::{Id, VarId, IdentId, TheoremId};
 use crate::lang::ast::{Expr, Pattern};
 use crate::lang::ctx::{Ctx, TypeInfo};
 use crate::lang::ematch::{Bindings,SearchPattern};
+use crate::lang::order::{StructuralOrd};
 
 pub type Version = usize;
 
@@ -526,11 +527,6 @@ fn vegraph() {//{{{
 
 
 
-
-#[derive(Debug)]
-pub enum StructuralOrd {
-  UNKNOWN, EQ, LE
-}
 
 impl VEGraph {
 

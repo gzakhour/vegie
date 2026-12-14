@@ -9,3 +9,5 @@ pub mod prover;
 pub mod myegraph;
 pub mod ematch;
 pub mod explain;
+pub mod termination;
+pub mod order;
