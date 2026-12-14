@@ -51,7 +51,7 @@ impl VEGraph {
             let mut node = target;
             while node != source {
               let (edge, prev) = &prev[&node];
-              path.push((node, edge.clone(), *prev));
+              path.push((*prev, edge.clone(), node));
               node = *prev;
             }
             path.reverse();
